@@ -95,14 +95,34 @@ class PresetProvider {
   String _localeCTE(Locale? locale) {
     final langs = <String>[];
     if (locale != null) {
-      langs.add(locale.toLanguageTag());
+      final tag = locale.toLanguageTag();
+      if (tag.isNotEmpty) langs.add(tag);
+      // iD translations use region codes for Chinese, while Flutter's
+      // locale uses script codes. Try the matching region before falling
+      // back to the generic "zh".
+      if (locale.languageCode == 'zh') {
+        final script = locale.scriptCode?.toLowerCase();
+        final country = locale.countryCode?.toUpperCase();
+        final isTraditional = script == 'hant' ||
+            (script == null &&
+                (country == 'TW' || country == 'HK' || country == 'MO'));
+        final isSimplified = script == 'hans' ||
+            (script == null && (country == 'CN' || country == 'SG'));
+        if (isTraditional) {
+          if (country == 'HK' || country == 'MO') langs.add('zh-HK');
+          langs.add('zh-TW');
+        } else if (isSimplified) {
+          langs.add('zh-CN');
+        }
+      }
       langs.add(locale.languageCode);
     }
     langs.add('en');
     langs.add('tag'); // Special marker for tag values
     final values = <String>[];
-    for (int i = 0; i < langs.length; i++)
-      values.add("(${_toSqlString(langs[i])}, ${i + 1})");
+    for (final lang in langs.toSet()) {
+      values.add("(${_toSqlString(lang)}, ${values.length + 1})");
+    }
     return "langs (lang, lscore) as (values ${values.join(',')})";
   }
 
