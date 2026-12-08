@@ -122,10 +122,10 @@ class ImageryProvider extends Notifier<Imagery> {
     loaded = true;
   }
 
-  /// Simply saves the current chosen imagery to shared preferences.
-  Future<void> _saveState() async {
+  /// Simply saves the given imagery to shared preferences.
+  Future<void> _saveState(Imagery imagery) async {
     final prefs = ref.read(sharedPrefsProvider).requireValue;
-    await prefs.setString(kImageryKey, state.id);
+    await prefs.setString(kImageryKey, imagery.id);
   }
 
   /// Sets the default layer. This layer is expected to require
@@ -142,8 +142,8 @@ class ImageryProvider extends Notifier<Imagery> {
 
   /// Changes the current imagery, notifies listeners, and saves the state.
   Future<void> setImagery(Imagery value) async {
-    _initializeAndSet(value);
-    _saveState();
+    await _initializeAndSet(value);
+    await _saveState(value);
   }
 
   /// Adds the imagery definition to an internal additional imagery
